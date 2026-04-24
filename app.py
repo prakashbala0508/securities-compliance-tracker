@@ -140,18 +140,18 @@ STATUS_COLORS = {
     "ACTIVE":               "#27AE60",
 }
 
-# ── Sidebar ──────────────────────────────────────────────────────────────────────
+# ── Sidebar ───────────────────────────────────────────────────────────────────────
 with st.sidebar:
     st.markdown("### Securities Compliance Tracker")
     st.markdown(f"*As of {TODAY.strftime('%b %d, %Y')}*")
     st.divider()
     st.markdown("**Filter Records**")
-    dept_opts = ["All"] + sorted(df["Department"].unique().tolist())
-    sel_dept  = st.selectbox("Department", dept_opts)
+    dept_opts   = ["All"] + sorted(df["Department"].unique().tolist())
+    sel_dept    = st.selectbox("Department", dept_opts)
     status_opts = ["All"] + list(STATUS_COLORS.keys())
     sel_status  = st.selectbox("Renewal Status", status_opts)
-    lic_opts = ["All"] + sorted(df["License_Type"].unique().tolist())
-    sel_lic  = st.selectbox("License Type", lic_opts)
+    lic_opts    = ["All"] + sorted(df["License_Type"].unique().tolist())
+    sel_lic     = st.selectbox("License Type", lic_opts)
     show_disclosures = st.toggle("Disclosures Only", value=False)
     show_ce_gap      = st.toggle("CE Gaps Only",     value=False)
     st.divider()
@@ -220,7 +220,9 @@ with col_b:
     st.markdown('<div class="section-title">Expiration Forecast - Next 6 Months</div>', unsafe_allow_html=True)
     df_exp = df.copy()
     df_exp["Expiration_Date"] = pd.to_datetime(df_exp["Expiration_Date"])
-    upcoming = df_exp[(df_exp["Days_Until_Expiry"] >= 0) & (df_exp["Days_Until_Expiry"] <= 180)].copy()
+    upcoming = df_exp[
+        (df_exp["Days_Until_Expiry"] >= 0) & (df_exp["Days_Until_Expiry"] <= 180)
+    ].copy()
     upcoming["Month"] = upcoming["Expiration_Date"].dt.to_period("M").astype(str)
     monthly = upcoming.groupby(["Month", "Renewal_Status"]).size().reset_index(name="Count")
     fig2 = px.bar(
@@ -292,22 +294,23 @@ def color_status(val):
     }
     return c_map.get(val, "")
 
-styled = (
+styled_action = (
     action_df[display_cols].style
-    .applymap(color_status, subset=["Renewal_Status", "Disclosure_Pending", "CE_Credits_Complete"])
+    .map(color_status, subset=["Renewal_Status", "Disclosure_Pending", "CE_Credits_Complete"])
     .format({"Days_Until_Expiry": lambda x: f"{x:+d} days"})
 )
-st.dataframe(styled, use_container_width=True, height=350)
+st.dataframe(styled_action, use_container_width=True, height=350)
 
 # ── Full Register Tabs ────────────────────────────────────────────────────────────
 st.markdown('<div class="section-title">Full License Register</div>', unsafe_allow_html=True)
 tab1, tab2, tab3 = st.tabs(["All Records", "Disclosures Pending", "CE Incomplete"])
 
 with tab1:
-    st.dataframe(
-        fdf[display_cols].style.applymap(color_status, subset=["Renewal_Status"]),
-        use_container_width=True, height=400
+    styled_full = (
+        fdf[display_cols].style
+        .map(color_status, subset=["Renewal_Status"])
     )
+    st.dataframe(styled_full, use_container_width=True, height=400)
 
 with tab2:
     disc_df = fdf[fdf["Disclosure_Pending"] == "Yes"][display_cols]
